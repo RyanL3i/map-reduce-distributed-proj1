@@ -1,9 +1,9 @@
 package mapreduce
 
 import (
+	"encoding/json"
 	"hash/fnv"
 	"os"
-	"encoding/json"
 )
 
 func doMap(
@@ -65,6 +65,8 @@ func doMap(
 	mappings := mapF(inFile, string(data))
 
 	// create intermediate files and encoders(one per reducer)
+	// note: intmdFiles is full of files, to be closed
+	// encoders full of encoder objects, used to encode to the correct reducer after hash computation
 	intmdFiles := make([]*os.File, nReduce)
 	encoders := make([]*json.Encoder, nReduce)
 
@@ -75,12 +77,12 @@ func doMap(
 		if err != nil {
 			panic(err)
 		}
-		
+
 		intmdFiles[r] = file
 		encoders[r] = json.NewEncoder(file)
 	}
 
-	// partition using hash
+	// partition using hash into different reducers
 	for _, kv := range mappings {
 		r := ihash(kv.Key) % nReduce
 		err := encoders[r].Encode(&kv)

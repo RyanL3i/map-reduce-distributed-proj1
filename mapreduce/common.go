@@ -31,6 +31,22 @@ type KeyValue struct {
 	Value string
 }
 
+// ByKey is a type used to handle sorting by Key
+// sort needs length, swap, and comparator
+type ByKey []KeyValue
+
+func (self ByKey) Len() int {
+	return len(self)
+}
+
+func (self ByKey) Swap(i, j int) {
+	self[i], self[j] = self[j], self[i]
+}
+
+func (self ByKey) Less(i, j int) bool {
+	return self[i].Key < self[j].Key
+}
+
 // reduceName constructs the name of the intermediate file which map task
 // <mapTask> produces for reduce task <reduceTask>.
 func reduceName(jobName string, mapTask int, reduceTask int) string {
