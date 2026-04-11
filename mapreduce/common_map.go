@@ -67,6 +67,7 @@ func doMap(
 	// create intermediate files and encoders(one per reducer)
 	// note: intmdFiles is full of files, to be closed
 	// encoders full of encoder objects, used to encode to the correct reducer after hash computation
+	// POINTERS to files and encoders
 	intmdFiles := make([]*os.File, nReduce)
 	encoders := make([]*json.Encoder, nReduce)
 
