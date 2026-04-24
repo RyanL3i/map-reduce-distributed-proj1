@@ -1,6 +1,9 @@
 package mapreduce
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 //
 // $chedule() starts and waits for all tasks in the given phase (mapPhase
@@ -30,5 +33,48 @@ func schedule(jobName string, mapFiles []string, nReduce int, phase jobPhase, re
 	//
 	// Your code here (Part #2, 2B).
 	//
+
+	// essentially blocks until counter (wg) reached 0 --> tasks are done
+	// counter decreases through wg.Done(), which will be called after each task is done
+	var wg sync.WaitGroup
+	wg.Add(ntasks)
+
+	// for each task
+	for taskNum := 0; taskNum < ntasks; taskNum++ {
+		// goroutine for concurrency
+		go func(task int) {
+			// decrements wg at end of gorountine (defer)
+			defer wg.Done()
+			
+			// make arguments for assigning worker task
+			args := DoTaskArgs{
+				JobName:    jobName,
+				Phase:      phase,
+				TaskNumber: task,
+				NumOtherPhase: n_other,
+			}
+			
+			// a map phase only argument
+			if phase == mapPhase {
+				args.File = mapFiles[task]
+			}
+
+			// listen for worker
+			worker := <-registerChan
+
+			// send args to worker using RPC and wait for res
+			call(worker, "Worker.DoTask", args, nil)
+
+			// put worker back in pool (need "go func()" to prevent blocking )
+			go func(){
+				registerChan <- worker
+			}()
+
+		}(taskNum)
+	}
+
+	// blocks until wg reaches 0 (means all tasks are completed)
+	wg.Wait()
+	
 	fmt.Printf("Schedule: %v done\n", phase)
 }
